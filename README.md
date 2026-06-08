@@ -1,22 +1,132 @@
 # FB-Image-Viewer
 
-Tool to display images on terminal without X server.
+> Display JPEG and PNG images directly on the Linux framebuffer — no X server, no desktop environment required.
 
-# How to Compile
+![Platform](https://img.shields.io/badge/platform-Linux-blue)
+![Language](https://img.shields.io/badge/language-C%2B%2B17-informational)
+![License](https://img.shields.io/badge/license-GPLv3-blue)
 
-## Dependencies:
+---
 
-Boost v1.62 (package libboost-dev on Debian based distros)
+## Why
 
-libpng-dev
-libjpeg-dev
+Headless Linux systems (embedded boards, servers, rescue environments) expose a framebuffer device (`/dev/fb0`) that allows pixel-level screen access without a display server. **FB-Image-Viewer** leverages that interface to render images directly from the command line, making it useful for kiosk setups, embedded UIs, or just viewing images over SSH on a machine that has no desktop.
 
-## Instructions:
+---
 
-Run "make all" to generate bin/img_reader file.
+## Features
 
-# How to Run
+- Supports **JPEG** and **PNG** formats
+- Writes pixels directly to `/dev/fb*` in BGRA order
+- Auto-detects screen resolution via `/sys/class/graphics/`
+- Selectable framebuffer target (default: `/dev/fb0`)
+- Zero runtime GUI dependencies
 
-If you can't or don't want to compile, run the pre-compiled version for Linux x64 .on "bin/img_reader_linux64".
-You will need libjpeg.so.62 to run it (libjpeg6 package on AUR).
+---
+
+## Requirements
+
+| Dependency | Version | Package (Debian/Ubuntu) |
+|---|---|---|
+| g++ | C++17 capable | `build-essential` |
+| Boost.GIL | ≥ 1.62 | `libboost-dev` |
+| libpng | any | `libpng-dev` |
+| libjpeg | any | `libjpeg-dev` |
+
+---
+
+## Build
+
+```bash
+# Clone the repository
+git clone https://github.com/igorbispo99/FB-Image-Viewer.git
+cd FB-Image-Viewer
+
+# Install dependencies (Debian/Ubuntu)
+sudo apt install build-essential libboost-dev libpng-dev libjpeg-dev
+
+# Compile
+make all
+```
+
+The binary is placed at `bin/img_reader`.
+
+### Pre-built binary
+
+If you prefer not to compile, a pre-built binary for **Linux x86-64** is included at `bin/img_reader`. It requires `libjpeg.so.62` (`libjpeg6` on Arch/AUR or `libjpeg62` on Debian).
+
+---
+
+## Usage
+
+```bash
+./bin/img_reader <path-to-image>
+```
+
+**Examples:**
+
+```bash
+# Display a PNG image on the default framebuffer (/dev/fb0)
+./bin/img_reader photo.png
+
+# Display a JPEG
+./bin/img_reader /home/user/wallpaper.jpg
+```
+
+> **Note:** Your user must have write access to `/dev/fb0`. Add yourself to the `video` group if needed:
+> ```bash
+> sudo usermod -aG video $USER
+> ```
+
+---
+
+## Project Structure
+
+```
+FB-Image-Viewer/
+├── src/
+│   ├── img_reader.cpp      # Entry point (main)
+│   ├── load_img.cpp/hpp    # Image loading (JPEG & PNG via Boost.GIL)
+│   ├── display_img.cpp/hpp # Framebuffer rendering
+│   └── py/
+│       └── screen_dump_decoder.py  # Utility to decode raw framebuffer dumps
+├── test/
+│   ├── test_load_img.cpp
+│   └── test_display_img.cpp
+├── bin/                    # Compiled binary / pre-built binary
+├── sandbox_test/           # Experimental/prototype code
+└── Makefile
+```
+
+---
+
+## Running Tests
+
+```bash
+make test_load_img
+make test_display_img
+
+./bin/test_load_img
+./bin/test_display_img
+```
+
+---
+
+## Contributing
+
+Contributions are welcome! Feel free to open issues or pull requests.
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/my-change`
+3. Commit your changes: `git commit -m "feat: describe your change"`
+4. Push and open a Pull Request
+
+Please keep the code style consistent with the existing C++17 conventions and run the tests before submitting.
+
+---
+
+## License
+
+This project is released under the [GNU General Public License v3.0](LICENSE).
+You are free to use, modify, and distribute it, provided that derivative works are also distributed under the same license.
 
