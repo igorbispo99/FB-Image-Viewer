@@ -26,13 +26,21 @@ $(ODIR)/%.o: $(SRC)/%.cpp $(DEPS)
 $(BIN)/img_reader : $(OBJ)
 	$(CC) $(IDIR)/img_reader.cpp -o $@ $^ $(CXXFLAGS) $(LIBS)
 
-$(BIN)/test_load_img : $(OBJ)
-	$(CC) test/test_load_img.cpp -o $@ $^ $(CXXFLAGS) $(LIBS)
+$(BIN)/test_load_img : $(TEST)/test_load_img.cpp $(TEST)/check.hpp $(OBJ)
+	$(CC) $(TEST)/test_load_img.cpp -o $@ $(OBJ) $(CXXFLAGS) $(LIBS)
+
+$(BIN)/test_framebuffer : $(TEST)/test_framebuffer.cpp $(TEST)/check.hpp $(OBJ)
+	$(CC) $(TEST)/test_framebuffer.cpp -o $@ $(OBJ) $(CXXFLAGS) $(LIBS)
+
+# Run from the repository root; needs no framebuffer
+test : $(BIN)/test_load_img $(BIN)/test_framebuffer
+	./$(BIN)/test_load_img
+	./$(BIN)/test_framebuffer
 
 $(BIN)/test_display_img : $(OBJ)
 	$(CC) test/test_display_img.cpp -o $@ $^ $(CXXFLAGS) $(LIBS)
 	
-.PHONY: clean install
+.PHONY: test clean install
 
 clean:
 	rm $(ODIR)/*.o
