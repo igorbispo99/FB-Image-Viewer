@@ -91,8 +91,9 @@ FB-Image-Viewer/
 │   └── py/
 │       └── screen_dump_decoder.py  # Utility to decode raw framebuffer dumps
 ├── test/
-│   ├── test_load_img.cpp
-│   └── test_display_img.cpp
+│   ├── test_load_img.cpp      # Image loading
+│   ├── test_framebuffer.cpp   # Pixel layout and clipping
+│   └── test_display_img.cpp   # Manual on-screen check
 ├── bin/                    # Compiled binary / pre-built binary
 ├── sandbox_test/           # Experimental/prototype code
 └── Makefile
@@ -103,11 +104,16 @@ FB-Image-Viewer/
 ## Running Tests
 
 ```bash
-make test_load_img
-make test_display_img
+make test
+```
 
-./bin/test_load_img
-./bin/test_display_img
+The tests need no framebuffer and run on every push and pull request through GitHub Actions.
+
+To draw a sample image on a real screen (from the `test/` directory):
+
+```bash
+make test_display_img
+cd test && sudo ../bin/test_display_img
 ```
 
 ---

@@ -28,24 +28,8 @@ int get_screen_size(uint32_t& width, uint32_t& height, const uint8_t fb_num) {
     return 0;
 }
 
-int display_img(Image& img, u_int8_t fb_num) {
-    // Trying to open specified framebuffer device
-    std::string fb_path = "/dev/fb" + std::to_string(fb_num);
-    std::ofstream fb(fb_path, std::ios::binary);
-
-    if(!fb) {
-        std::cerr << "Cannot open " << fb_path << " for writting." << std::endl;
-        std::cerr << "Check if the user is in the video group and if framebuffer file exists." << std::endl;
-
-        return -1;
-    }
-
-    uint32_t scr_width; 
-    uint32_t scr_height;
-
-    if(get_screen_size(scr_width, scr_height, fb_num) == -1) {
-        return -1;
-    }
+void write_frame(const Image& img, std::ostream& fb,
+                 uint32_t scr_width, uint32_t scr_height) {
 
     // Default writing order is "BGRAlpha"
     uint8_t alpha = 0;
@@ -67,6 +51,28 @@ int display_img(Image& img, u_int8_t fb_num) {
             fb.write((const char*) &alpha, 1);
         }
     }
+}
+
+int display_img(Image& img, u_int8_t fb_num) {
+    // Trying to open specified framebuffer device
+    std::string fb_path = "/dev/fb" + std::to_string(fb_num);
+    std::ofstream fb(fb_path, std::ios::binary);
+
+    if(!fb) {
+        std::cerr << "Cannot open " << fb_path << " for writting." << std::endl;
+        std::cerr << "Check if the user is in the video group and if framebuffer file exists." << std::endl;
+
+        return -1;
+    }
+
+    uint32_t scr_width; 
+    uint32_t scr_height;
+
+    if(get_screen_size(scr_width, scr_height, fb_num) == -1) {
+        return -1;
+    }
+
+    write_frame(img, fb, scr_width, scr_height);
 
     return 0;
 }

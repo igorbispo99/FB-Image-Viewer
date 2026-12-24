@@ -33,3 +33,4 @@
 #img_reader
 test_display_img
 test_load_img
+test_framebuffer

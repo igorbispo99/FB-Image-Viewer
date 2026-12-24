@@ -1,61 +1,68 @@
-#include "../src/load_img.hpp"
+#include <fstream>
+#include <stdexcept>
+
+#include "check.hpp"
+
+namespace gil = boost::gil;
+using Pixel = std::vector<uint8_t>;
+
+static bool throws(const std::string& path) {
+    try {
+        Image img(path);
+    } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
+}
 
 int main() {
-    std::string png_test = "../test/test_png.png";
-    std::string jpg_test = "../test/test_jpg.jpg";
+    TempDir tmp;
 
-    Image img_zero;
+    Image empty;
+    CHECK(empty.width == 0 && empty.heigth == 0);
 
-    if (img_zero.width != 0 || img_zero.heigth != 0) {
-        std::cout << "Ops, something went wrong with the default constructor."
-                  << std::endl;
-    }
+    // RGB PNG keeps its size and pixel values
+    gil::rgb8_image_t rgb(3, 2);
+    gil::fill_pixels(gil::view(rgb), gil::rgb8_pixel_t(10, 20, 30));
+    gil::view(rgb)(2, 1) = gil::rgb8_pixel_t(200, 100, 50);
+    gil::write_view(tmp.file("rgb.png"), gil::const_view(rgb), gil::png_tag());
 
-    std::cout << "\nThis shouldn't raise any exception:\n" << std::endl;
+    Image from_rgb(tmp.file("rgb.png"));
+    CHECK(from_rgb.width == 3 && from_rgb.heigth == 2);
+    CHECK((from_rgb.mtx[0][0] == Pixel{10, 20, 30}));
+    CHECK((from_rgb.mtx[1][2] == Pixel{200, 100, 50}));
 
-    Image* png_img;
-
-    try {
-        png_img = new Image(png_test);
-    } catch (std::exception &e) {
-        std::cerr << e.what() << std::endl;
-    }
-
-    std::cout << "Reported img heigth: " << png_img->heigth << std::endl
-              << "Reported img width: " << png_img->width << std::endl << std::endl;
-
-    Image* jpg_img;
+    // RGBA PNG loads, with transparency blended onto black
+    gil::rgba8_image_t rgba(2, 1);
+    gil::view(rgba)(0, 0) = gil::rgba8_pixel_t(200, 100, 50, 255);
+    gil::view(rgba)(1, 0) = gil::rgba8_pixel_t(200, 100, 50, 0);
+    gil::write_view(tmp.file("rgba.png"), gil::const_view(rgba), gil::png_tag());
 
     try {
-        jpg_img = new Image(jpg_test);
-    } catch (std::exception &e) {
+        Image from_rgba(tmp.file("rgba.png"));
+        CHECK(from_rgba.width == 2 && from_rgba.heigth == 1);
+        CHECK((from_rgba.mtx[0][0] == Pixel{200, 100, 50}));
+        CHECK((from_rgba.mtx[0][1] == Pixel{0, 0, 0}));
+    } catch (const std::exception& e) {
         std::cerr << e.what() << std::endl;
+        CHECK(!"RGBA PNG should load");
     }
 
-    std::cout << "Reported img heigth: " << jpg_img->heigth << std::endl
-              << "Reported img width: " << jpg_img->width << std::endl << std::endl;
+    // Sample files shipped with the repository
+    Image png("test/test_png.png");
+    CHECK(png.width > 0 && png.heigth == png.mtx.size());
 
-    delete jpg_img;
-    delete png_img;
+    Image jpg("test/test_jpg.jpg");
+    CHECK(jpg.width > 0 && jpg.heigth == jpg.mtx.size());
 
-    std::cout << "This should rise \"Error opening file.\":\n" << std::endl;
+    // Invalid inputs
+    CHECK(throws("foo"));
+    CHECK(throws("foo."));
+    CHECK(throws("foo.foo"));
+    CHECK(throws(tmp.file("missing.png")));
 
-    try {
-        Image img("foo");
-    } catch (std::exception &e) {
-        std::cerr << e.what() << std::endl;
-    }
+    std::ofstream(tmp.file("broken.jpg")) << "not an image";
+    CHECK(throws(tmp.file("broken.jpg")));
 
-    try {
-        Image img("foo.foo");
-    } catch (std::exception &e) {
-        std::cerr << e.what() << std::endl;
-    }
-
-    try {
-        Image img("foo.");
-    } catch (std::exception &e) {
-        std::cerr << e.what() << std::endl;
-    }
-
+    return report("test_load_img");
 }
