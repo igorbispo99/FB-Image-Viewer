@@ -50,14 +50,22 @@ int display_img(Image& img, u_int8_t fb_num) {
     // Default writing order is "BGRAlpha"
     uint8_t alpha = 0;
 
-    for (auto line : img.mtx) {
-        for (auto pixel : line) {
-            fb.write((char*) &pixel[2], 1);
-            fb.write((char*) &pixel[1], 1);
-            fb.write((char*) &pixel[0], 1);
-            fb.write((char*) &alpha, 1);
+    // Clip the image to the screen
+    size_t rows = std::min<size_t>(img.heigth, scr_height);
+    size_t cols = std::min<size_t>(img.width, scr_width);
+
+    for (size_t i = 0; i < rows; i++) {
+        // Jump to the start of screen row i
+        fb.seekp(static_cast<std::streamoff>(i) * scr_width * 4);
+
+        for (size_t j = 0; j < cols; j++) {
+            const auto& pixel = img.mtx[i][j];
+
+            fb.write((const char*) &pixel[2], 1);
+            fb.write((const char*) &pixel[1], 1);
+            fb.write((const char*) &pixel[0], 1);
+            fb.write((const char*) &alpha, 1);
         }
-        fb.seekp((scr_width - img.heigth)*4 , std::ios_base::cur);
     }
 
     return 0;
