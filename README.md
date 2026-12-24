@@ -53,7 +53,7 @@ The binary is placed at `bin/img_reader`.
 
 ### Pre-built binary
 
-If you prefer not to compile, a pre-built binary for **Linux x86-64** is included at `bin/img_reader`. It requires `libjpeg.so.62` (`libjpeg6` on Arch/AUR or `libjpeg62` on Debian).
+If you prefer not to compile, a pre-built binary for **Linux x86-64** is included at `bin/img_reader`. It requires `libjpeg.so.8` (`libjpeg-turbo8` on Ubuntu) and `libpng16.so.16`. On systems that ship a different libjpeg version, such as Debian with `libjpeg.so.62`, build from source instead.
 
 ---
 
